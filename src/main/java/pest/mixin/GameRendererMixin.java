@@ -1,10 +1,13 @@
 package pest.mixin;
 
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import net.minecraft.client.network.PlayerInfo;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.scoreboard.team.Team;
 import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -42,6 +45,9 @@ public class GameRendererMixin {
         GL11.glLineWidth(2);
         GL11.glColor4f(1, 0.2F, 0.2F, 1);
 
+        drawPlots(mc, cx, cy, cz);
+        GL11.glColor4f(1, 0.2F, 0.2F, 1);
+
         for (Object o : mc.world.entities) {
             Entity e = (Entity) o;
             if (e instanceof PlayerEntity) continue;
@@ -69,5 +75,50 @@ public class GameRendererMixin {
             GL11.glEnd();
         }
         GL11.glPopAttrib();
+    }
+
+    // plot 1-24, as column and row of the 5x5 garden grid
+    @Unique private static final String GRID = "21 12 23 32 11 31 13 33 20 02 42 24 10 30 01 41 03 43 14 34 00 40 04 44";
+
+    // the Tab list shows infested plots as "Plots: 1, 2 x3"
+    @Unique
+    private void drawPlots(Minecraft mc, double cx, double cy, double cz) {
+        if (mc.player == null) return;
+        for (Object o : mc.player.networkHandler.getOnlinePlayers()) {
+            PlayerInfo info = (PlayerInfo) o;
+            String raw = info.getDisplayName() != null ? info.getDisplayName().buildString()
+                : Team.getMemberDisplayName(info.getTeam(), info.getProfile().getName());
+            String line = raw.replaceAll("\u00a7.", "").trim();
+            if (!line.startsWith("Plots:")) continue;
+            for (String entry : line.substring(6).split(",")) {
+                Matcher m = Pattern.compile("^(\\d{1,2})(\\s*[xX]\\s*\\d+)?$").matcher(entry.trim());
+                if (!m.find()) continue;
+                int plot = Integer.parseInt(m.group(1));
+                if (plot < 1 || plot > 24) continue;
+                int at = (plot - 1) * 3;
+                border((GRID.charAt(at) - '0') * 96 - cx, 67 - cy, (GRID.charAt(at + 1) - '0') * 96 - cz);
+            }
+        }
+    }
+
+    @Unique
+    private void border(double x, double y, double z) {
+        GL11.glColor4f(1, 0.67F, 0, 1);
+        GL11.glBegin(GL11.GL_LINES);
+        for (int i = 0; i < 96; i += 8) {
+            double[][] posts = {{x + i, z}, {x + 96, z + i}, {x + 96 - i, z + 96}, {x, z + 96 - i}};
+            for (double[] p : posts) {
+                GL11.glVertex3d(p[0], y, p[1]);
+                GL11.glVertex3d(p[0], y + 33, p[1]);
+            }
+        }
+        for (int h = 0; h <= 33; h += 33) {
+            double[][] c = {{x, z}, {x + 96, z}, {x + 96, z + 96}, {x, z + 96}};
+            for (int i = 0; i < 4; i++) {
+                GL11.glVertex3d(c[i][0], y + h, c[i][1]);
+                GL11.glVertex3d(c[(i + 1) % 4][0], y + h, c[(i + 1) % 4][1]);
+            }
+        }
+        GL11.glEnd();
     }
 }

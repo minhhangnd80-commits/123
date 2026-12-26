@@ -1,0 +1,2 @@
+{"required":true,"package":"pest.mixin","compatibilityLevel":"JAVA_8",
+"client":["EntityMixin","GameRendererMixin","GameGuiMixin"],"injectors":{"defaultRequire":1}}

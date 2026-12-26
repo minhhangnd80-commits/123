@@ -10,6 +10,7 @@ public class State {
     public static final KeyBinding PESTS = key("Toggle pest finder", 25); // P
     public static final KeyBinding CHAT = key("Hide chat", 35); // H
     public static final KeyBinding SNAP = key("Snap to 90 degrees", 19); // R
+    public static final KeyBinding ANGLE = key("Type yaw and pitch", 37); // K
 
     private static KeyBinding key(String name, int code) {
         return new KeyBinding(name, code, "Pest Finder");

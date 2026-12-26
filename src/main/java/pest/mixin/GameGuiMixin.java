@@ -7,6 +7,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import pest.AngleScreen;
 import pest.State;
 
 @Mixin(GameGui.class)
@@ -19,6 +20,7 @@ public class GameGuiMixin {
             while (State.PESTS.consumeClick()) State.pests = !State.pests;
             while (State.CHAT.consumeClick()) State.hideChat = !State.hideChat;
             while (State.SNAP.consumeClick()) mc.player.yaw = Math.round(mc.player.yaw / 90F) * 90F;
+            if (State.ANGLE.consumeClick()) mc.openScreen(new AngleScreen());
             // always sprint: hold the sprint key down
             KeyBinding.set(mc.options.sprintKey.getKeyCode(), true);
         }

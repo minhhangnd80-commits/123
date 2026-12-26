@@ -1,5 +1,6 @@
 package pest.mixin;
 
+import java.lang.reflect.Method;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.network.PlayerInfo;
@@ -8,6 +9,7 @@ import net.minecraft.client.render.GameRenderer;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.living.player.PlayerEntity;
 import net.minecraft.scoreboard.team.Team;
+import net.minecraft.text.Text;
 import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -86,9 +88,9 @@ public class GameRendererMixin {
         if (mc.player == null) return;
         for (Object o : mc.player.networkHandler.getOnlinePlayers()) {
             PlayerInfo info = (PlayerInfo) o;
-            String raw = info.getDisplayName() != null ? info.getDisplayName().buildString()
+            String line = info.getDisplayName() != null ? plain(info.getDisplayName())
                 : Team.getMemberDisplayName(info.getTeam(), info.getProfile().getName());
-            String line = raw.replaceAll("\u00a7.", "").trim();
+            line = line.replaceAll("\u00a7.", "").trim();
             if (!line.startsWith("Plots:")) continue;
             for (String entry : line.substring(6).split(",")) {
                 Matcher m = Pattern.compile("^(\\d{1,2})(\\s*[xX]\\s*\\d+)?$").matcher(entry.trim());
@@ -99,6 +101,22 @@ public class GameRendererMixin {
                 border((GRID.charAt(at) - '0') * 96 - cx, 67 - cy, (GRID.charAt(at + 1) - '0') * 96 - cz);
             }
         }
+    }
+
+    // reads the text without relying on a mapped method name
+    @Unique
+    private String plain(Text text) {
+        String best = "";
+        for (Method method : Text.class.getMethods()) {
+            if (method.getReturnType() != String.class || method.getParameterTypes().length != 0) continue;
+            try {
+                String value = ((String) method.invoke(text)).replaceAll("\u00a7.", "");
+                if (value.length() > best.length()) best = value;
+            } catch (ReflectiveOperationException ignored) {
+                // try the next method
+            }
+        }
+        return best;
     }
 
     @Unique

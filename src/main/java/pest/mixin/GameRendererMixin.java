@@ -7,6 +7,8 @@ import net.minecraft.client.network.PlayerInfo;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.living.mob.ambient.BatEntity;
 import net.minecraft.entity.living.player.PlayerEntity;
 import net.minecraft.scoreboard.team.Team;
 import net.minecraft.text.Text;
@@ -29,7 +31,7 @@ public class GameRendererMixin {
     private void drawPests(int pass, float delta, long time, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
         Entity cam = mc.getCamera();
-        if (!State.pests || mc.world == null || cam == null) return;
+        if (!(State.pests || State.dungeon) || mc.world == null || cam == null) return;
 
         double cx = cam.lastX + (cam.x - cam.lastX) * delta;
         double cy = cam.lastY + (cam.y - cam.lastY) * delta;
@@ -47,32 +49,59 @@ public class GameRendererMixin {
         GL11.glLineWidth(2);
         GL11.glColor4f(1, 0.2F, 0.2F, 1);
 
-        drawPlots(mc, cx, cy, cz);
-        GL11.glColor4f(1, 0.2F, 0.2F, 1);
+        if (State.pests) drawPlots(mc, cx, cy, cz);
 
         for (Object o : mc.world.entities) {
             Entity e = (Entity) o;
             if (e instanceof PlayerEntity) continue;
             String name = e.getName().replaceAll("\u00a7.", "");
-            if (!PESTS.matcher(name).find()) continue;
+            // box from y + low, this tall; tracer to its middle
+            double low = -1, tall = 1;
+            boolean tracer = true;
+            if (State.dungeon && (name.contains("Wither Key") || name.contains("Blood Key"))) {
+                GL11.glColor4f(0.2F, 1, 0.2F, 1);
+                low = 1;
+            } else if (State.dungeon && name.contains("\u272e")) { // starred mob nametag
+                GL11.glColor4f(1, 1, 0.2F, 1);
+                low = -2;
+                tall = 2;
+                tracer = false;
+            } else if (State.dungeon && e instanceof BatEntity) {
+                GL11.glColor4f(0.2F, 0.8F, 1, 1);
+                low = 0;
+                tracer = false;
+            } else if (State.dungeon && e instanceof ItemEntity && (name.equals("item.item.skull.char")
+                    || name.equals("item.item.shears") || name.equals("item.item.monsterPlacer"))) {
+                GL11.glColor4f(0.8F, 0.3F, 1, 1); // secret item on the ground
+                low = 0;
+                tall = 0.5;
+                tracer = false;
+            } else if (State.pests && PESTS.matcher(name).find()) {
+                GL11.glColor4f(1, 0.2F, 0.2F, 1);
+            } else {
+                continue;
+            }
 
             double x = e.lastX + (e.x - e.lastX) * delta - cx;
             double y = e.lastY + (e.y - e.lastY) * delta - cy;
             double z = e.lastZ + (e.z - e.lastZ) * delta - cz;
 
             GL11.glBegin(GL11.GL_LINES);
-            // tracer
-            GL11.glVertex3d(sx, sy, sz);
-            GL11.glVertex3d(x, y - 0.5, z);
+            if (tracer) {
+                GL11.glVertex3d(sx, sy, sz);
+                GL11.glVertex3d(x, y + low + tall / 2, z);
+            }
             // 12 box edges
+            double bottom = y + low, top = bottom + tall;
             for (int i = 0; i < 4; i++) {
                 double a = (i & 1) - 0.5, b = (i >> 1) - 0.5;
-                GL11.glVertex3d(x - 0.5, y + a - 0.5, z + b);
-                GL11.glVertex3d(x + 0.5, y + a - 0.5, z + b);
-                GL11.glVertex3d(x + a, y - 1, z + b);
-                GL11.glVertex3d(x + a, y, z + b);
-                GL11.glVertex3d(x + a, y + b - 0.5, z - 0.5);
-                GL11.glVertex3d(x + a, y + b - 0.5, z + 0.5);
+                double h = (i >> 1) == 0 ? bottom : top;
+                GL11.glVertex3d(x - 0.5, h, z + a);
+                GL11.glVertex3d(x + 0.5, h, z + a);
+                GL11.glVertex3d(x + a, bottom, z + b);
+                GL11.glVertex3d(x + a, top, z + b);
+                GL11.glVertex3d(x + a, h, z - 0.5);
+                GL11.glVertex3d(x + a, h, z + 0.5);
             }
             GL11.glEnd();
         }

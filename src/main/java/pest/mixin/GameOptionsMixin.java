@@ -19,11 +19,12 @@ public class GameOptionsMixin {
     private void addKeys(CallbackInfo ci) {
         if (Arrays.asList(keyBindings).contains(State.LOCK)) return;
         int n = keyBindings.length;
-        keyBindings = Arrays.copyOf(keyBindings, n + 5);
+        keyBindings = Arrays.copyOf(keyBindings, n + 6);
         keyBindings[n] = State.LOCK;
         keyBindings[n + 1] = State.PESTS;
         keyBindings[n + 2] = State.CHAT;
         keyBindings[n + 3] = State.SNAP;
         keyBindings[n + 4] = State.ANGLE;
+        keyBindings[n + 5] = State.DUNGEON;
     }
 }

@@ -1,4 +1,4 @@
-{"schemaVersion":1,"id":"pestfinder","version":"0.5.0","name":"Pest Finder","license":"GPL-3.0-only",
+{"schemaVersion":1,"id":"pestfinder","version":"0.6.0","name":"Pest Finder","license":"GPL-3.0-only",
 "description":"Pest boxes, tracers and cursor lock. Pest detection adapted from Not Enough Fakepixel.",
 "environment":"client","mixins":["pestfinder.mixins.json"],
 "depends":{"minecraft":"1.8.9","fabricloader":">=0.17.3"}}

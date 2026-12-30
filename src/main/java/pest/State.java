@@ -1,9 +1,11 @@
 package pest;
 
+import java.util.ArrayDeque;
 import net.minecraft.client.options.KeyBinding;
 
 public class State {
     public static boolean locked, pests, hideChat;
+    public static final ArrayDeque<Long> BROKEN = new ArrayDeque<Long>();
 
     // shown under "Pest Finder" in Controls
     public static final KeyBinding LOCK = key("Lock cursor", 38); // L

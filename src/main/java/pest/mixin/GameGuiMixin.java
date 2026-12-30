@@ -26,5 +26,13 @@ public class GameGuiMixin {
         }
         String text = (State.locked ? "Mouse locked  " : "") + (State.pests ? "Pest finder on" : "");
         if (!text.isEmpty()) mc.textRenderer.drawWithShadow(text, 4, 4, 0xFFAA00);
+
+        if (mc.player == null) return;
+        long old = System.currentTimeMillis() - 2000;
+        while (!State.BROKEN.isEmpty() && State.BROKEN.peekFirst() < old) State.BROKEN.removeFirst();
+        double dx = mc.player.x - mc.player.lastX, dz = mc.player.z - mc.player.lastZ;
+        String bps = String.format(java.util.Locale.ROOT, "Broken: %.1f BPS  Speed: %.2f blocks/s",
+            State.BROKEN.size() / 2.0, Math.sqrt(dx * dx + dz * dz) * 20);
+        mc.textRenderer.drawWithShadow(bps, 4, 16, 0xFFFFFF);
     }
 }
